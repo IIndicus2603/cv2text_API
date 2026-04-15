@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CV Extractor</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #22263a;
+      --border: #2e3350;
+      --accent: #5b7cf6;
+      --accent-dim: #3d55c4;
+      --success: #34c77b;
+      --error: #f05252;
+      --warn: #f0a832;
+      --text: #e2e4f0;
+      --muted: #7b80a0;
+      --radius: 10px;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    header .logo { font-size: 22px; font-weight: 700; color: var(--accent); }
+    header .sub { font-size: 13px; color: var(--muted); }
+
+    .container { max-width: 900px; margin: 0 auto; padding: 32px 20px; }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 28px; }
+    .tab {
+      padding: 10px 20px; cursor: pointer; border-radius: var(--radius) var(--radius) 0 0;
+      font-size: 14px; color: var(--muted); transition: all .15s; border: 1px solid transparent;
+      border-bottom: none; background: transparent;
+    }
+    .tab:hover { color: var(--text); background: var(--surface2); }
+    .tab.active { color: var(--accent); background: var(--surface); border-color: var(--border); border-bottom-color: var(--surface); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+    .card h2 { font-size: 15px; font-weight: 600; margin-bottom: 18px; color: var(--text); }
+
+    /* Form elements */
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    input[type="text"], input[type="file"] {
+      width: 100%; padding: 10px 14px; background: var(--surface2);
+      border: 1px solid var(--border); border-radius: 8px; color: var(--text);
+      font-size: 14px; outline: none; transition: border-color .15s;
+    }
+    input[type="text"]:focus, input[type="file"]:focus { border-color: var(--accent); }
+    input[type="file"] { padding: 8px 14px; cursor: pointer; }
+    input[type="file"]::file-selector-button {
+      background: var(--accent); color: #fff; border: none;
+      padding: 6px 14px; border-radius: 6px; cursor: pointer; margin-right: 12px; font-size: 13px;
+    }
+
+    /* Drop zone */
+    .drop-zone {
+      border: 2px dashed var(--border); border-radius: var(--radius);
+      padding: 40px 24px; text-align: center; cursor: pointer;
+      transition: border-color .15s, background .15s; margin-bottom: 16px;
+    }
+    .drop-zone:hover, .drop-zone.drag-over { border-color: var(--accent); background: rgba(91,124,246,.07); }
+    .drop-zone .icon { font-size: 36px; margin-bottom: 10px; }
+    .drop-zone p { font-size: 14px; color: var(--muted); }
+    .drop-zone p strong { color: var(--text); }
+    .drop-zone .file-name { margin-top: 10px; font-size: 13px; color: var(--accent); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 22px; border-radius: 8px; font-size: 14px;
+      font-weight: 600; cursor: pointer; border: none; transition: all .15s;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-dim); }
+    .btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-ghost { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Alert */
+    .alert {
+      padding: 12px 16px; border-radius: 8px; font-size: 13px;
+      margin-top: 16px; display: none;
+    }
+    .alert.show { display: block; }
+    .alert.success { background: rgba(52,199,123,.12); border: 1px solid rgba(52,199,123,.3); color: var(--success); }
+    .alert.error   { background: rgba(240,82,82,.12);  border: 1px solid rgba(240,82,82,.3);  color: var(--error); }
+    .alert.warn    { background: rgba(240,168,50,.12); border: 1px solid rgba(240,168,50,.3); color: var(--warn); }
+
+    /* Spinner */
+    .spinner {
+      width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.3);
+      border-top-color: #fff; border-radius: 50%; animation: spin .6s linear infinite; display: none;
+    }
+    .spinner.show { display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Search result */
+    .search-result {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px; margin-top: 16px; display: none;
+    }
+    .search-result.show { display: block; }
+    .result-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .badge {
+      padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600;
+    }
+    .badge.success { background: rgba(52,199,123,.2); color: var(--success); }
+    .badge.error   { background: rgba(240,82,82,.2);  color: var(--error); }
+    .result-text {
+      font-size: 13px; color: var(--muted); white-space: pre-wrap; word-break: break-word;
+      max-height: 300px; overflow-y: auto; background: var(--bg);
+      padding: 14px; border-radius: 8px; border: 1px solid var(--border); line-height: 1.6;
+    }
+
+    /* Storage table */
+    .storage-toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .count-badge { background: var(--surface2); border: 1px solid var(--border); padding: 4px 12px; border-radius: 20px; font-size: 12px; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; padding: 10px 14px; color: var(--muted); font-weight: 500; border-bottom: 1px solid var(--border); }
+    td { padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--surface2); }
+    .ext-badge {
+      background: var(--surface2); border: 1px solid var(--border);
+      padding: 2px 8px; border-radius: 4px; font-size: 11px; font-family: monospace; color: var(--accent);
+    }
+    .text-preview { color: var(--muted); max-width: 400px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .empty-state { text-align: center; padding: 48px; color: var(--muted); font-size: 14px; }
+
+    /* Batch results */
+    .batch-item {
+      display: flex; align-items: center; gap: 12px; padding: 10px 14px;
+      background: var(--surface2); border-radius: 8px; margin-bottom: 8px; font-size: 13px;
+    }
+    .batch-item .name { flex: 1; color: var(--text); }
+    .batch-item .status-dot {
+      width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+    }
+    .batch-item .status-dot.success { background: var(--success); }
+    .batch-item .status-dot.error   { background: var(--error); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">CV Extractor</div>
+    <div class="sub">FastAPI · PDF & DOCX</div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('upload')">Upload CV</button>
+    <button class="tab" onclick="switchTab('batch')">Upload Folder</button>
+    <button class="tab" onclick="switchTab('search')">Tìm kiếm</button>
+    <button class="tab" onclick="switchTab('storage')">Storage</button>
+  </div>
+
+  <!-- TAB: Upload single CV -->
+  <div id="panel-upload" class="panel active">
+    <div class="card">
+      <h2>Upload một CV</h2>
+      <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+        <div class="icon">📄</div>
+        <p><strong>Kéo thả file vào đây</strong> hoặc nhấn để chọn</p>
+        <p style="margin-top:6px">Hỗ trợ: .pdf, .docx</p>
+        <div class="file-name" id="file-name-display"></div>
+      </div>
+      <input type="file" id="file-input" accept=".pdf,.docx" style="display:none" onchange="onFileSelected(this)" />
+      <button class="btn btn-primary" id="upload-btn" onclick="uploadCV()" disabled>
+        <span class="spinner" id="upload-spinner"></span>
+        Upload
+      </button>
+      <div class="alert" id="upload-alert"></div>
+    </div>
+
+    <div class="search-result" id="upload-result">
+      <div class="result-header">
+        <strong id="upload-result-name"></strong>
+        <span class="badge success">success</span>
+      </div>
+      <div class="result-text" id="upload-result-text"></div>
+    </div>
+  </div>
+
+  <!-- TAB: Upload folder -->
+  <div id="panel-batch" class="panel">
+    <div class="card">
+      <h2>Upload nhiều CV từ thư mục</h2>
+      <label>Đường dẫn thư mục (trên server)</label>
+      <input type="text" id="folder-path-input" placeholder="VD: C:\Users\CVs"
+             oninput="document.getElementById('batch-btn').disabled = !this.value.trim()"
+             onkeydown="if(event.key==='Enter') uploadBatch()" style="margin-bottom:16px" />
+      <button class="btn btn-primary" id="batch-btn" onclick="uploadBatch()" disabled>
+        <span class="spinner" id="batch-spinner"></span>
+        Bắt đầu upload
+      </button>
+      <div class="alert" id="batch-alert"></div>
+    </div>
+
+    <div id="batch-results"></div>
+  </div>
+
+  <!-- TAB: Search -->
+  <div id="panel-search" class="panel">
+    <div class="card">
+      <h2>Tìm kiếm CV theo tên file</h2>
+      <label>Tên file (không cần đuôi)</label>
+      <div style="display:flex;gap:10px;margin-top:0">
+        <input type="text" id="search-input" placeholder="VD: nguyen_van_a"
+               onkeydown="if(event.key==='Enter') searchCV()" style="flex:1" />
+        <button class="btn btn-primary" onclick="searchCV()">
+          <span class="spinner" id="search-spinner"></span>
+          Tìm
+        </button>
+      </div>
+      <div class="alert" id="search-alert"></div>
+    </div>
+
+    <div class="search-result" id="search-result">
+      <div class="result-header">
+        <strong id="search-result-name"></strong>
+        <span class="badge" id="search-result-badge"></span>
+      </div>
+      <div class="result-text" id="search-result-text"></div>
+    </div>
+  </div>
+
+  <!-- TAB: Storage -->
+  <div id="panel-storage" class="panel">
+    <div class="card">
+      <div class="storage-toolbar">
+        <h2 style="margin:0">Tất cả CV đã lưu</h2>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span class="count-badge" id="storage-count">0 CV</span>
+          <button class="btn btn-ghost" onclick="loadStorage()">Làm mới</button>
+        </div>
+      </div>
+
+      <div id="storage-content">
+        <div class="empty-state">Nhấn "Làm mới" để tải danh sách</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const API = '';  // same origin
+
+  // --- Tabs ---
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach((t, i) => {
+      const panels = ['upload','batch','search','storage'];
+      t.classList.toggle('active', panels[i] === name);
+    });
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('panel-' + name).classList.add('active');
+    if (name === 'storage') loadStorage();
+  }
+
+  // --- Drop zone ---
+  const dropZone = document.getElementById('drop-zone');
+  let selectedFile = null;
+
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) setFile(file);
+  });
+
+  function onFileSelected(input) {
+    if (input.files[0]) setFile(input.files[0]);
+  }
+
+  function setFile(file) {
+    selectedFile = file;
+    document.getElementById('file-name-display').textContent = file.name;
+    document.getElementById('upload-btn').disabled = false;
+    hideAlert('upload-alert');
+    document.getElementById('upload-result').classList.remove('show');
+  }
+
+  // --- Upload single CV ---
+  async function uploadCV() {
+    if (!selectedFile) return;
+    const btn = document.getElementById('upload-btn');
+    const spinner = document.getElementById('upload-spinner');
+    btn.disabled = true;
+    spinner.classList.add('show');
+    hideAlert('upload-alert');
+
+    const form = new FormData();
+    form.append('file', selectedFile);
+
+    try {
+      const res = await fetch(`${API}/UploadCV`, { method: 'POST', body: form });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || res.statusText);
+
+      showAlert('upload-alert', `CV "${selectedFile.name}" đã được upload thành công.`, 'success');
+
+      const result = data.results;
+      document.getElementById('upload-result-name').textContent = result.file_name;
+      document.getElementById('upload-result-text').textContent = result.text || '(Không có nội dung)';
+      document.getElementById('upload-result').classList.add('show');
+    } catch (err) {
+      showAlert('upload-alert', err.message, 'error');
+    } finally {
+      btn.disabled = false;
+      spinner.classList.remove('show');
+    }
+  }
+
+  // --- Upload batch (folder path) ---
+  async function uploadBatch() {
+    const folderPath = document.getElementById('folder-path-input').value.trim();
+    if (!folderPath) return;
+
+    const btn = document.getElementById('batch-btn');
+    const spinner = document.getElementById('batch-spinner');
+    btn.disabled = true;
+    spinner.classList.add('show');
+    hideAlert('batch-alert');
+    document.getElementById('batch-results').innerHTML = '';
+
+    const form = new FormData();
+    form.append('folder_path', folderPath);
+
+    try {
+      const res = await fetch(`${API}/UploadMultipleCVs`, { method: 'POST', body: form });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || res.statusText);
+
+      const results = data.results || [];
+      const success = results.filter(r => r.status === 'success').length;
+      showAlert('batch-alert', `Hoàn tất: ${success}/${results.length} file thành công.`,
+        success === results.length ? 'success' : 'warn');
+
+      const container = document.getElementById('batch-results');
+      results.forEach(r => {
+        const div = document.createElement('div');
+        div.className = 'batch-item';
+        div.innerHTML = `
+          <div class="status-dot ${r.status}"></div>
+          <span class="name">${r.file_name}</span>
+          <span class="badge ${r.status}">${r.status}</span>
+          ${r.error_message ? `<span style="color:var(--error);font-size:12px">${r.error_message}</span>` : ''}
+        `;
+        container.appendChild(div);
+      });
+    } catch (err) {
+      showAlert('batch-alert', err.message, 'error');
+    } finally {
+      btn.disabled = false;
+      spinner.classList.remove('show');
+    }
+  }
+
+  // --- Search ---
+  async function searchCV() {
+    const cv = document.getElementById('search-input').value.trim();
+    if (!cv) { showAlert('search-alert', 'Vui lòng nhập tên CV.', 'warn'); return; }
+
+    const spinner = document.getElementById('search-spinner');
+    spinner.classList.add('show');
+    hideAlert('search-alert');
+    document.getElementById('search-result').classList.remove('show');
+
+    try {
+      const res = await fetch(`${API}/Search?cv=${encodeURIComponent(cv)}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || res.statusText);
+
+      const result = data.Search_results;
+      document.getElementById('search-result-name').textContent = result.file_name;
+      const badge = document.getElementById('search-result-badge');
+      badge.textContent = result.status;
+      badge.className = `badge ${result.status}`;
+      document.getElementById('search-result-text').textContent = result.text || result.error_message || '(Không có nội dung)';
+      document.getElementById('search-result').classList.add('show');
+    } catch (err) {
+      showAlert('search-alert', err.message, 'error');
+    } finally {
+      spinner.classList.remove('show');
+    }
+  }
+
+  // --- Storage ---
+  async function loadStorage() {
+    const content = document.getElementById('storage-content');
+    content.innerHTML = '<div class="empty-state">Đang tải...</div>';
+
+    try {
+      const res = await fetch(`${API}/Storage`);
+      const data = await res.json();
+      const entries = Object.entries(data.cv_storage || {});
+
+      document.getElementById('storage-count').textContent = `${entries.length} CV`;
+
+      if (entries.length === 0) {
+        content.innerHTML = '<div class="empty-state">Chưa có CV nào được lưu trữ</div>';
+        return;
+      }
+
+      const rows = entries.map(([key, r]) => `
+        <tr>
+          <td>${r.file_name}</td>
+          <td><span class="ext-badge">${r.extension}</span></td>
+          <td><span class="badge ${r.status}">${r.status}</span></td>
+          <td><div class="text-preview">${r.text || r.error_message || '—'}</div></td>
+        </tr>
+      `).join('');
+
+      content.innerHTML = `
+        <table>
+          <thead><tr><th>Tên file</th><th>Loại</th><th>Trạng thái</th><th>Nội dung</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    } catch (err) {
+      content.innerHTML = `<div class="empty-state" style="color:var(--error)">${err.message}</div>`;
+    }
+  }
+
+  // --- Helpers ---
+  function showAlert(id, msg, type) {
+    const el = document.getElementById(id);
+    el.textContent = msg;
+    el.className = `alert ${type} show`;
+  }
+  function hideAlert(id) {
+    document.getElementById(id).className = 'alert';
+  }
+</script>
+</body>
+</html>
